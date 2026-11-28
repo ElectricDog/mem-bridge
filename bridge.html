@@ -258,6 +258,34 @@ sent anywhere.</p>
         });
     }
 
+    // Your matches from the last 36 hours for the SESSION tab, one compact row each:
+    // [start, length s, won 1/0, kills, deaths, assists, hero name, souls, ranked change, rank badge].
+    // Kept 60 seconds (deadlock-api adds a match a few minutes after it ends).
+    var SESSION_KEY = PREFIX + 'api.session.';
+    function sessionMatches(msg) {
+        var acc = String(msg.acc || '').replace(/\D/g, '');
+        if (acc.length < 3 || acc.length > 10) { reply({ q: msg.q, ok: false, error: 'bad account' }); return; }
+        var kept = readJson(SESSION_KEY + acc);
+        if (kept && Date.now() - Number(kept.t || 0) < 60000) { reply({ q: msg.q, ok: true, rows: kept.r || [], cached: true }); return; }
+        getJson(API + 'players/' + acc + '/match-history', function (status, list) {
+            if (status !== 200 || !list) { reply({ q: msg.q, ok: false, error: status === 429 ? 'rate limited' : status === 404 ? 'not found' : 'no answer', status: status }); return; }
+            var since = Math.floor(Date.now() / 1000) - 36 * 3600;
+            list = list.filter(function (m) { return m && Number(m.start_time) >= since; })
+                .sort(function (a, b) { return (Number(b.start_time) || 0) - (Number(a.start_time) || 0); }).slice(0, 30);
+            heroNames(function (names) {
+                var rows = list.map(function (m) {
+                    var won = m.match_result != null && m.player_team != null ? Number(m.match_result) === Number(m.player_team) : Number(m.player_match_outcome) === 1;
+                    return [Number(m.start_time) || 0, Number(m.match_duration_s) || 0, won ? 1 : 0,
+                        Number(m.player_kills) || 0, Number(m.player_deaths) || 0, Number(m.player_assists) || 0,
+                        names[String(m.hero_id)] || ('Hero ' + m.hero_id), Number(m.net_worth) || 0,
+                        m.ranked_delta == null ? null : Number(m.ranked_delta), m.ranked_display_badge == null ? null : Number(m.ranked_display_badge)];
+                });
+                writeJson(SESSION_KEY + acc, { t: Date.now(), r: rows });
+                reply({ q: msg.q, ok: true, rows: rows });
+            });
+        });
+    }
+
     // Your own recent matches (number, start time, length), so the mod can tell which match a player
     // was noted in when the game didn't show the match number. Only your own account number is sent.
     function recentMatches(msg) {
@@ -299,6 +327,7 @@ sent anywhere.</p>
         if (msg.f === 'stats') { playerStats(msg); return; }
         if (msg.f === 'party') { partyGroups(msg); return; }
         if (msg.f === 'gbmod') { gameBananaMod(msg); return; }
+        if (msg.f === 'session') { sessionMatches(msg); return; }
         var key = msg.k;
         if (typeof key !== 'string' || key.indexOf(PREFIX) !== 0 || key.length > 64) {
             reply({ q: msg.q, ok: false, error: 'bad key' });
