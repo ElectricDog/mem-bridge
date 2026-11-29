@@ -275,7 +275,7 @@ sent anywhere.</p>
             reply({ q: msg.q, ok: true, me: me, lore: out });
         };
         if (loreData) { answer(); return; }
-        getJson('lore.json?v=1', function (status, data) {
+        getJson('lore.json?v=2', function (status, data) {
             if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file: ' + (status || 'no answer') }); return; }
             loreData = data;
             answer();
