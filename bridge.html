@@ -261,24 +261,33 @@ sent anywhere.</p>
     // LORE TAUNTS: the game's own hero-vs-hero voice lines (lore.json next to this page: what each
     // hero says when they kill a certain hero, and when a certain teammate dies) plus who likes or
     // dislikes whom. The hub asks for your hero against the heroes in the match.
-    var loreData = null;
+    var loreByHero = {};
     function loreLines(msg) {
         var me = String(msg.me || '').replace(/[^a-z]/g, '');
         var vs = String(msg.vs || '').split(',').map(function (x) { return x.replace(/[^a-z]/g, ''); }).filter(Boolean).slice(0, 12);
-        var answer = function () {
+        if (!me) { reply({ q: msg.q, ok: false, error: 'no hero' }); return; }
+        var answer = function (data) {
             var out = { kill: {}, ally: {}, rel: {} };
             vs.forEach(function (v) {
-                var k = loreData.kill[me] && loreData.kill[me][v]; if (k) out.kill[v] = k.slice(0, 6);
-                var a = loreData.ally[me] && loreData.ally[me][v]; if (a) out.ally[v] = a.slice(0, 4);
-                var r = loreData.rel[me] && loreData.rel[me][v]; if (r) out.rel[v] = r;
+                if (data.kill[v]) out.kill[v] = data.kill[v].slice(0, 6);
+                if (data.ally[v]) out.ally[v] = data.ally[v].slice(0, 3);
+                if (data.rel[v]) out.rel[v] = data.rel[v];
             });
+            // keep the reply small enough for the page title: fewer lines per hero if needed
+            var n = 6;
+            while (JSON.stringify(out).length > 2800 && n > 1) {
+                n -= 1;
+                Object.keys(out.kill).forEach(function (v) { out.kill[v] = out.kill[v].slice(0, n); });
+                Object.keys(out.ally).forEach(function (v) { out.ally[v] = out.ally[v].slice(0, Math.min(n, 2)); });
+            }
             reply({ q: msg.q, ok: true, me: me, lore: out });
         };
-        if (loreData) { answer(); return; }
-        getJson('lore.json?v=2', function (status, data) {
-            if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file: ' + (status || 'no answer') }); return; }
-            loreData = data;
-            answer();
+        if (loreByHero[me]) { answer(loreByHero[me]); return; }
+        // one small file per hero (lore/<hero>.json): your hero's lines and who it likes / dislikes
+        getJson('lore/' + me + '.json?v=3', function (status, data) {
+            if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
+            loreByHero[me] = data;
+            answer(data);
         });
     }
 
