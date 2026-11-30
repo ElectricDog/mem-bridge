@@ -291,6 +291,25 @@ sent anywhere.</p>
         });
     }
 
+    // Who your hero has lines for: [kill-line heroes, teammate-line heroes, rivals, friends] (hero ids)
+    function loreList(msg) {
+        var me = String(msg.me || '').replace(/[^a-z]/g, '');
+        if (!me) { reply({ q: msg.q, ok: false, error: 'no hero' }); return; }
+        var answer = function (data) {
+            var rel = data.rel || {};
+            reply({ q: msg.q, ok: true, me: me,
+                kill: Object.keys(data.kill || {}), ally: Object.keys(data.ally || {}),
+                rivals: Object.keys(rel).filter(function (k) { return rel[k] === 'd'; }),
+                friends: Object.keys(rel).filter(function (k) { return rel[k] === 'l'; }) });
+        };
+        if (loreByHero[me]) { answer(loreByHero[me]); return; }
+        getJson('lore/' + me + '.json?v=3', function (status, data) {
+            if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
+            loreByHero[me] = data;
+            answer(data);
+        });
+    }
+
     // Your matches from the last 36 hours for the SESSION tab, one compact row each:
     // [start, length s, won 1/0, kills, deaths, assists, hero name, souls, ranked change, rank badge].
     // Kept 60 seconds (deadlock-api adds a match a few minutes after it ends).
@@ -362,6 +381,7 @@ sent anywhere.</p>
         if (msg.f === 'gbmod') { gameBananaMod(msg); return; }
         if (msg.f === 'session') { sessionMatches(msg); return; }
         if (msg.f === 'lore') { loreLines(msg); return; }
+        if (msg.f === 'lorelist') { loreList(msg); return; }
         var key = msg.k;
         if (typeof key !== 'string' || key.indexOf(PREFIX) !== 0 || key.length > 64) {
             reply({ q: msg.q, ok: false, error: 'bad key' });
