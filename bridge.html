@@ -285,7 +285,7 @@ sent anywhere.</p>
         };
         if (loreByHero[me]) { answer(loreByHero[me]); return; }
         // one small file per hero (lore/<hero>.json): your hero's lines and who it likes / dislikes
-        getJson('lore/' + me + '.json?v=4', function (status, data) {
+        getJson('lore/' + me + '.json?v=5', function (status, data) {
             if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
             loreByHero[me] = data;
             answer(data);
@@ -305,7 +305,7 @@ sent anywhere.</p>
                 history: Object.keys(rel).filter(function (k) { return rel[k] === 'h'; }) });
         };
         if (loreByHero[me]) { answer(loreByHero[me]); return; }
-        getJson('lore/' + me + '.json?v=4', function (status, data) {
+        getJson('lore/' + me + '.json?v=5', function (status, data) {
             if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
             loreByHero[me] = data;
             answer(data);
