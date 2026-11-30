@@ -267,15 +267,16 @@ sent anywhere.</p>
         var vs = String(msg.vs || '').split(',').map(function (x) { return x.replace(/[^a-z]/g, ''); }).filter(Boolean).slice(0, 12);
         if (!me) { reply({ q: msg.q, ok: false, error: 'no hero' }); return; }
         var answer = function (data) {
-            var out = { kill: {}, ally: {}, rel: {}, hist: {} };
+            var out = { kill: {}, ally: {}, rel: {}, hist: {}, wiki: {} };
             vs.forEach(function (v) {
                 if (data.hist && data.hist[v]) out.hist[v] = data.hist[v].slice(0, 4);
-                if (data.kill[v]) out.kill[v] = data.kill[v].slice(0, 6);
+                if (data.kill[v]) out.kill[v] = data.kill[v].slice(0, 8);
+                if (data.wiki && data.wiki[v]) out.wiki[v] = data.wiki[v].slice(0, 4);
                 if (data.ally[v]) out.ally[v] = data.ally[v].slice(0, 3);
                 if (data.rel[v]) out.rel[v] = data.rel[v];
             });
             // keep the reply small enough for the page title: fewer lines per hero if needed
-            var n = 6;
+            var n = 8;
             while (JSON.stringify(out).length > 2800 && n > 1) {
                 n -= 1;
                 Object.keys(out.kill).forEach(function (v) { out.kill[v] = out.kill[v].slice(0, n); });
@@ -285,7 +286,7 @@ sent anywhere.</p>
         };
         if (loreByHero[me]) { answer(loreByHero[me]); return; }
         // one small file per hero (lore/<hero>.json): your hero's lines and who it likes / dislikes
-        getJson('lore/' + me + '.json?v=5', function (status, data) {
+        getJson('lore/' + me + '.json?v=6', function (status, data) {
             if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
             loreByHero[me] = data;
             answer(data);
@@ -305,7 +306,7 @@ sent anywhere.</p>
                 history: Object.keys(rel).filter(function (k) { return rel[k] === 'h'; }) });
         };
         if (loreByHero[me]) { answer(loreByHero[me]); return; }
-        getJson('lore/' + me + '.json?v=5', function (status, data) {
+        getJson('lore/' + me + '.json?v=6', function (status, data) {
             if (status !== 200 || !data || !data.kill) { reply({ q: msg.q, ok: false, error: 'lore file ' + me + ': ' + (status || 'no answer') }); return; }
             loreByHero[me] = data;
             answer(data);
